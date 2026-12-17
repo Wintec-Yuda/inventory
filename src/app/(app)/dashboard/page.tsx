@@ -1,17 +1,16 @@
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Package, Wallet } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { DemoGuide } from "@/components/app/demo-guide";
 import { MovementChart } from "@/components/app/movement-chart";
 import { PageHeader } from "@/components/app/page-header";
 import { TransactionsTable } from "@/components/app/transactions-table";
-import { formatIDRCompact, formatNumber } from "@/lib/format";
+import { getI18n, pageTitle } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { getDashboard } from "@/server/queries/inventory";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const generateMetadata = pageTitle((t) => t.nav.dashboard);
 
 function Kpi({
 	label,
@@ -57,30 +56,31 @@ function Panel({ title, action, children, className }: { title: string; action?:
 
 export default async function DashboardPage() {
 	const user = await requireUser();
-	const d = await getDashboard();
+	const [d, { t, f }] = await Promise.all([getDashboard(), getI18n()]);
+	const D = t.dashboard;
 	const maxOut = Math.max(1, ...d.topOut.map((p) => p.qty));
 	const totalValue = d.byWarehouse.reduce((a, w) => a + w.value, 0) || 1;
 
 	return (
 		<>
 			<DemoGuide role={user.role} />
-			<PageHeader title={`Good to see you, ${user.name.split(" ")[0]}`} description="Here's what is happening across your warehouses." />
+			<PageHeader title={D.greeting(user.name.split(" ")[0])} description={D.subtitle} />
 
 			<div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-				<Kpi label="Stock value" value={formatIDRCompact(d.stockValue)} hint="At moving-average cost" icon={Wallet} tone="bg-emerald-50 text-emerald-700" />
-				<Kpi label="Active products" value={formatNumber(d.totalSkus)} hint="Across 3 warehouses" icon={Package} tone="bg-sky-50 text-sky-700" href="/products" />
+				<Kpi label={D.stockValue} value={f.idrCompact(d.stockValue)} hint={D.stockValueHint} icon={Wallet} tone="bg-emerald-50 text-emerald-700" />
+				<Kpi label={D.activeProducts} value={f.number(d.totalSkus)} hint={D.activeProductsHint} icon={Package} tone="bg-sky-50 text-sky-700" href="/products" />
 				<Kpi
-					label="Low stock"
-					value={formatNumber(d.lowStock.length)}
-					hint="Below minimum level"
+					label={D.lowStock}
+					value={f.number(d.lowStock.length)}
+					hint={D.lowStockHint}
 					icon={AlertTriangle}
 					tone="bg-orange-50 text-orange-700"
 					href="/products?stock=low"
 				/>
 				<Kpi
-					label="Awaiting approval"
-					value={formatNumber(d.pendingCount)}
-					hint={can.approve(user.role) ? "Review them now" : "Sent to managers"}
+					label={D.awaiting}
+					value={f.number(d.pendingCount)}
+					hint={can.approve(user.role) ? D.awaitingHintApprover : D.awaitingHintOther}
 					icon={ClipboardCheck}
 					tone="bg-amber-50 text-amber-700"
 					href={can.approve(user.role) ? "/approvals" : "/transactions?status=pending"}
@@ -89,15 +89,15 @@ export default async function DashboardPage() {
 
 			<div className="mt-4 grid gap-4 lg:grid-cols-3">
 				<Panel
-					title="Stock movement · last 30 days"
+					title={D.movement}
 					className="lg:col-span-2"
 					action={
 						<div className="flex gap-4 text-xs text-muted-foreground">
 							<span className="flex items-center gap-1">
-								<ArrowDownToLine className="size-3.5 text-emerald-600" /> {formatNumber(d.week.inQty)} in / 7d
+								<ArrowDownToLine className="size-3.5 text-emerald-600" /> {D.inPerWeek(f.number(d.week.inQty))}
 							</span>
 							<span className="flex items-center gap-1">
-								<ArrowUpFromLine className="size-3.5 text-orange-500" /> {formatNumber(d.week.outQty)} out / 7d
+								<ArrowUpFromLine className="size-3.5 text-orange-500" /> {D.outPerWeek(f.number(d.week.outQty))}
 							</span>
 						</div>
 					}
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
 					</div>
 				</Panel>
 
-				<Panel title="Top outgoing · 30 days">
+				<Panel title={D.topOutgoing}>
 					<ul className="space-y-3.5 p-4">
 						{d.topOut.map((p, i) => (
 							<li key={p.id}>
@@ -118,7 +118,7 @@ export default async function DashboardPage() {
 											{p.name}
 										</span>
 										<span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-											{formatNumber(p.qty)} {p.unit}
+											{f.number(p.qty)} {p.unit}
 										</span>
 									</div>
 									<div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -129,12 +129,12 @@ export default async function DashboardPage() {
 						))}
 					</ul>
 					<div className="border-t px-4 py-3">
-						<p className="mb-2 text-xs font-medium text-muted-foreground">Stock value by warehouse</p>
+						<p className="mb-2 text-xs font-medium text-muted-foreground">{D.valueByWarehouse}</p>
 						<div className="flex h-2 overflow-hidden rounded-full">
 							{d.byWarehouse.map((w, i) => (
 								<div
 									key={w.code}
-									title={`${w.name}: ${formatIDRCompact(w.value)}`}
+									title={`${w.name}: ${f.idrCompact(w.value)}`}
 									className={["bg-emerald-600", "bg-emerald-400", "bg-teal-200"][i % 3]}
 									style={{ width: `${(w.value / totalValue) * 100}%` }}
 								/>
@@ -144,7 +144,7 @@ export default async function DashboardPage() {
 							{d.byWarehouse.map((w, i) => (
 								<span key={w.code} className="flex items-center gap-1.5">
 									<span className={cn("size-2 rounded-full", ["bg-emerald-600", "bg-emerald-400", "bg-teal-200"][i % 3])} />
-									{w.code} <span className="text-muted-foreground">{formatIDRCompact(w.value)}</span>
+									{w.code} <span className="text-muted-foreground">{f.idrCompact(w.value)}</span>
 								</span>
 							))}
 						</div>
@@ -154,11 +154,11 @@ export default async function DashboardPage() {
 
 			<div className="mt-4 grid gap-4 lg:grid-cols-3">
 				<Panel
-					title="Recent transactions"
+					title={D.recent}
 					className="lg:col-span-2"
 					action={
 						<Link href="/transactions" className="text-xs font-medium text-emerald-700 hover:underline">
-							View all
+							{t.common.viewAll}
 						</Link>
 					}
 				>
@@ -166,15 +166,15 @@ export default async function DashboardPage() {
 				</Panel>
 
 				<Panel
-					title="Low stock"
+					title={D.lowStockPanel}
 					action={
 						<Link href="/products?stock=low" className="text-xs font-medium text-emerald-700 hover:underline">
-							View all
+							{t.common.viewAll}
 						</Link>
 					}
 				>
 					{d.lowStock.length === 0 ? (
-						<p className="px-4 py-10 text-center text-sm text-muted-foreground">Everything is above its minimum level.</p>
+						<p className="px-4 py-10 text-center text-sm text-muted-foreground">{D.allAboveMin}</p>
 					) : (
 						<ul className="divide-y">
 							{d.lowStock.slice(0, 7).map((p) => (
@@ -186,9 +186,9 @@ export default async function DashboardPage() {
 										</span>
 										<span className="shrink-0 text-right">
 											<span className={cn("block text-sm font-semibold tabular-nums", p.qty === 0 ? "text-red-600" : "text-orange-600")}>
-												{formatNumber(p.qty)} {p.unit}
+												{f.number(p.qty)} {p.unit}
 											</span>
-											<span className="text-xs text-muted-foreground">min {formatNumber(p.minStock)}</span>
+											<span className="text-xs text-muted-foreground">{D.min(f.number(p.minStock))}</span>
 										</span>
 									</Link>
 								</li>

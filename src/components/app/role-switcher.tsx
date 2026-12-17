@@ -13,6 +13,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/client";
 import { signInAs, signOut } from "@/server/actions/session";
 import type { Role } from "@/server/db/schema";
 
@@ -34,6 +35,7 @@ const ROLE_STYLE: Record<Role, string> = {
 export function RoleSwitcher({ current, users }: { current: DemoUser; users: DemoUser[] }) {
 	const pathname = usePathname();
 	const [pending, start] = useTransition();
+	const { t } = useI18n();
 
 	return (
 		<DropdownMenu>
@@ -45,14 +47,14 @@ export function RoleSwitcher({ current, users }: { current: DemoUser; users: Dem
 					<AvatarFallback className={ROLE_STYLE[current.role]}>{initials(current.name)}</AvatarFallback>
 				</Avatar>
 				<span className="hidden leading-tight sm:block">
-					<span className="block text-xs text-muted-foreground">Signed in as</span>
-					<span className="font-medium capitalize">{current.role}</span>
+					<span className="block text-xs text-muted-foreground">{t.shell.signedInAs}</span>
+					<span className="font-medium">{t.roles[current.role]}</span>
 				</span>
 				<ChevronsUpDown className="size-3.5 text-muted-foreground" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-64">
 				<DropdownMenuGroup>
-					<DropdownMenuLabel>Switch role (demo)</DropdownMenuLabel>
+					<DropdownMenuLabel>{t.shell.switchRole}</DropdownMenuLabel>
 					{users.map((u) => (
 						<DropdownMenuItem
 							key={u.id}
@@ -63,7 +65,7 @@ export function RoleSwitcher({ current, users }: { current: DemoUser; users: Dem
 								<AvatarFallback className={ROLE_STYLE[u.role]}>{initials(u.name)}</AvatarFallback>
 							</Avatar>
 							<span className="flex-1 leading-tight">
-								<span className="block font-medium capitalize">{u.role}</span>
+								<span className="block font-medium">{t.roles[u.role]}</span>
 								<span className="block text-xs text-muted-foreground">{u.name}</span>
 							</span>
 							{u.id === current.id && <Check className="size-4 text-emerald-600" />}
@@ -72,7 +74,7 @@ export function RoleSwitcher({ current, users }: { current: DemoUser; users: Dem
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onClick={() => start(() => signOut())} className="gap-2.5 text-muted-foreground">
-					<LogOut className="size-4" /> Sign out to home page
+					<LogOut className="size-4" /> {t.shell.signOut}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { FormState } from "@/server/actions/master";
 
@@ -39,6 +40,7 @@ export function MasterForm({
 	className?: string;
 }) {
 	const [state, formAction, pending] = useActionState(action, undefined);
+	const { t } = useI18n();
 	const current = state?.values ?? values;
 
 	useEffect(() => {
@@ -64,13 +66,13 @@ export function MasterForm({
 					<div key={f.name} className={cn("space-y-1.5", f.className ?? (f.type === "textarea" ? "sm:col-span-2" : ""))}>
 						<label htmlFor={common.id} className="text-sm font-medium">
 							{f.label}
-							{!f.required && <span className="font-normal text-muted-foreground"> (optional)</span>}
+							{!f.required && <span className="font-normal text-muted-foreground"> {t.common.optional}</span>}
 						</label>
 						{f.type === "textarea" ? (
 							<textarea {...common} rows={3} className={cn(input, "py-2")} />
 						) : f.type === "select" ? (
 							<select {...common} className={cn(input, "h-10")}>
-								<option value="">Choose…</option>
+								<option value="">{t.common.choose}</option>
 								{f.options?.map((o) => (
 									<option key={o.value} value={o.value}>
 										{o.label}
@@ -95,7 +97,7 @@ export function MasterForm({
 				</Button>
 				{cancelHref && (
 					<Link href={cancelHref} className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-						Cancel
+						{t.common.cancel}
 					</Link>
 				)}
 			</div>

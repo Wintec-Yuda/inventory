@@ -10,11 +10,12 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { timeAgo } from "@/lib/format";
+import { useI18n } from "@/i18n/client";
+import type { NotificationData } from "@/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/actions/notifications";
 
-type Item = { id: string; type: string; title: string; body: string | null; link: string | null; readAt: Date | null; createdAt: Date };
+type Item = { id: string; type: string; title: string; body: string | null; data: unknown; link: string | null; readAt: Date | null; createdAt: Date };
 
 const ICON: Record<string, { icon: typeof Bell; className: string }> = {
 	approval_request: { icon: ClipboardCheck, className: "text-amber-600 bg-amber-50" },
@@ -26,11 +27,12 @@ const ICON: Record<string, { icon: typeof Bell; className: string }> = {
 export function NotificationsBell({ items, unread }: { items: Item[]; unread: number }) {
 	const router = useRouter();
 	const [, start] = useTransition();
+	const { t, f } = useI18n();
 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+				aria-label={t.shell.notificationsLabel(unread)}
 				className="relative grid size-9 place-items-center rounded-lg border bg-background transition hover:bg-muted"
 			>
 				<Bell className="size-4" />
@@ -42,21 +44,23 @@ export function NotificationsBell({ items, unread }: { items: Item[]; unread: nu
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-[22rem] p-0">
 				<div className="flex items-center justify-between px-3 py-2.5">
-					<p className="text-sm font-semibold">Notifications</p>
+					<p className="text-sm font-semibold">{t.shell.notifications}</p>
 					{unread > 0 && (
 						<button className="text-xs text-emerald-700 hover:underline" onClick={() => start(() => markAllNotificationsRead())}>
-							Mark all as read
+							{t.shell.markAllRead}
 						</button>
 					)}
 				</div>
 				<DropdownMenuSeparator className="m-0" />
 				{items.length === 0 ? (
-					<p className="px-3 py-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+					<p className="px-3 py-8 text-center text-sm text-muted-foreground">{t.shell.caughtUp}</p>
 				) : (
 					<div className="max-h-96 overflow-y-auto p-1">
 						{items.map((n) => {
 							const meta = ICON[n.type] ?? { icon: Bell, className: "text-muted-foreground bg-muted" };
 							const Icon = meta.icon;
+							// Rendered from structured data in the reader's language; stored text is the fallback.
+							const text = (n.data ? t.notification(n.type, n.data as NotificationData) : null) ?? { title: n.title, body: n.body ?? undefined };
 							return (
 								<DropdownMenuItem
 									key={n.id}
@@ -72,9 +76,9 @@ export function NotificationsBell({ items, unread }: { items: Item[]; unread: nu
 										<Icon className="size-4" />
 									</span>
 									<span className="min-w-0 flex-1">
-										<span className="block text-sm leading-snug font-medium">{n.title}</span>
-										{n.body && <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{n.body}</span>}
-										<span className="mt-1 block text-[11px] text-muted-foreground">{timeAgo(n.createdAt)}</span>
+										<span className="block text-sm leading-snug font-medium">{text.title}</span>
+										{text.body && <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{text.body}</span>}
+										<span className="mt-1 block text-[11px] text-muted-foreground">{f.timeAgo(n.createdAt)}</span>
 									</span>
 									{!n.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-emerald-500" />}
 								</DropdownMenuItem>

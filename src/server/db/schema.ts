@@ -168,6 +168,8 @@ export const notifications = pgTable(
 		type: text("type").notNull(),
 		title: text("title").notNull(),
 		body: text("body"),
+		/** Structured values so the text can be rendered in the reader's language; title/body are the English fallback. */
+		data: jsonb("data"),
 		link: text("link"),
 		readAt: timestamp("read_at", { withTimezone: true }),
 		createdAt: createdAt(),

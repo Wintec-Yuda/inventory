@@ -1,25 +1,29 @@
+"use client";
+
 import Link from "next/link";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { useI18n } from "@/i18n/client";
 import type { TransactionRow } from "@/server/queries/inventory";
 import { StatusBadge, TypeBadge } from "./badges";
 
 export function TransactionsTable({ rows, compact = false }: { rows: TransactionRow[]; compact?: boolean }) {
+	const { t: dict, f } = useI18n();
+	const T = dict.transactions;
 	if (!rows.length) {
-		return <p className="px-4 py-12 text-center text-sm text-muted-foreground">No transactions match these filters.</p>;
+		return <p className="px-4 py-12 text-center text-sm text-muted-foreground">{T.empty}</p>;
 	}
 	return (
 		<div className="overflow-x-auto">
 			<table className="w-full text-sm">
 				<thead>
 					<tr className="border-b text-left text-xs text-muted-foreground">
-						<th className="px-4 py-2.5 font-medium">Number</th>
-						<th className="px-4 py-2.5 font-medium">Type</th>
-						<th className="px-4 py-2.5 font-medium">Warehouse</th>
-						{!compact && <th className="px-4 py-2.5 font-medium">Note</th>}
-						<th className="px-4 py-2.5 text-right font-medium">Units</th>
-						<th className="px-4 py-2.5 font-medium">Status</th>
-						{!compact && <th className="px-4 py-2.5 font-medium">By</th>}
-						<th className="px-4 py-2.5 font-medium">Date</th>
+						<th className="px-4 py-2.5 font-medium">{T.colNumber}</th>
+						<th className="px-4 py-2.5 font-medium">{T.colType}</th>
+						<th className="px-4 py-2.5 font-medium">{T.colWarehouse}</th>
+						{!compact && <th className="px-4 py-2.5 font-medium">{T.colNote}</th>}
+						<th className="px-4 py-2.5 text-right font-medium">{T.colUnits}</th>
+						<th className="px-4 py-2.5 font-medium">{T.colStatus}</th>
+						{!compact && <th className="px-4 py-2.5 font-medium">{T.colBy}</th>}
+						<th className="px-4 py-2.5 font-medium">{T.colDate}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -40,12 +44,12 @@ export function TransactionsTable({ rows, compact = false }: { rows: Transaction
 							{!compact && (
 								<td className="max-w-56 truncate px-4 py-2.5 text-muted-foreground">{t.supplier ?? t.note ?? "—"}</td>
 							)}
-							<td className="px-4 py-2.5 text-right tabular-nums">{t.type === "opname" ? `${t.lines} items` : formatNumber(t.units)}</td>
+							<td className="px-4 py-2.5 text-right tabular-nums">{t.type === "opname" ? T.items(t.lines) : f.number(t.units)}</td>
 							<td className="px-4 py-2.5">
 								<StatusBadge status={t.status} />
 							</td>
 							{!compact && <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{t.createdBy}</td>}
-							<td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{formatDateTime(t.createdAt)}</td>
+							<td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{f.dateTime(t.createdAt)}</td>
 						</tr>
 					))}
 				</tbody>

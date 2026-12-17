@@ -1,29 +1,29 @@
 import { Plus } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { getI18n, pageTitle } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { requireUser } from "@/server/auth";
 import { getLookups, listProductsWithStock } from "@/server/queries/inventory";
 import { ProductsTable } from "./products-table";
 
-export const metadata: Metadata = { title: "Products" };
+export const generateMetadata = pageTitle((t) => t.nav.products);
 
 export default async function ProductsPage() {
 	const user = await requireUser();
-	const [products, lookups] = await Promise.all([listProductsWithStock(), getLookups()]);
+	const [products, lookups, { t }] = await Promise.all([listProductsWithStock(), getLookups(), getI18n()]);
 
 	return (
 		<>
 			<PageHeader
-				title="Products"
-				description="Live stock per warehouse, computed from the movement ledger."
+				title={t.products.title}
+				description={t.products.subtitle}
 				actions={
 					can.manageMasterData(user.role) && (
 						<Link href="/products/new" className={buttonVariants({ variant: "outline", size: "lg" })}>
-							<Plus className="size-4" /> Add product
+							<Plus className="size-4" /> {t.products.add}
 						</Link>
 					)
 				}

@@ -15,6 +15,13 @@
       "when": 1797516860413,
       "tag": "0001_stock_logic",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797518715119,
+      "tag": "0002_notification_data",
+      "breakpoints": true
     }
   ]
 }

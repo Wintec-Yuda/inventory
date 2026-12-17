@@ -1,4 +1,5 @@
 /** Turns errors raised by post_transaction() into messages a user can act on. */
+import { en, type Dictionary } from "@/i18n/dictionaries/en";
 
 export type StockError = { code: string; detail?: Record<string, string> };
 
@@ -19,20 +20,21 @@ export function parseStockError(err: unknown): StockError | null {
 	return null;
 }
 
-export function describeStockError(e: StockError, productName = (id: string) => id) {
-	const product = e.detail?.product ? productName(e.detail.product) : "a product";
+export function describeStockError(e: StockError, productName = (id: string) => id, t: Dictionary = en) {
+	const E = t.errors;
+	const product = e.detail?.product ? productName(e.detail.product) : E.aProduct;
 	switch (e.code) {
 		case "INSUFFICIENT_STOCK":
-			return `Not enough stock for ${product}: ${e.detail?.available ?? 0} available, ${e.detail?.requested} requested.`;
+			return E.insufficient(product, e.detail?.available ?? "0", e.detail?.requested ?? "?");
 		case "INVALID_QUANTITY":
-			return `Quantity for ${product} must be greater than zero.`;
+			return E.invalidQty(product);
 		case "COUNT_MISSING":
-			return `Enter a counted quantity for ${product}.`;
+			return E.countMissing(product);
 		case "TRANSACTION_NOT_POSTABLE":
-			return "This transaction has already been processed.";
+			return E.alreadyProcessed;
 		case "TRANSACTION_NOT_FOUND":
-			return "Transaction not found.";
+			return E.notFound;
 		default:
-			return "The transaction could not be posted.";
+			return E.notPosted;
 	}
 }

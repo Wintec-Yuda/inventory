@@ -1,4 +1,5 @@
 import { csvResponse, toCSV } from "@/lib/csv";
+import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/server/auth";
 import { getLookups, listProductsWithStock } from "@/server/queries/inventory";
 
@@ -8,7 +9,8 @@ export async function GET(req: Request) {
 	const category = params.get("category");
 	const stock = params.get("stock");
 
-	const [products, { warehouses }] = await Promise.all([listProductsWithStock(), getLookups()]);
+	const [products, { warehouses }, { t }] = await Promise.all([listProductsWithStock(), getLookups(), getI18n()]);
+	const head = t.csv.products;
 	const rows = products.filter(
 		(p) =>
 			!p.archivedAt &&
@@ -18,7 +20,7 @@ export async function GET(req: Request) {
 	);
 
 	const body = toCSV(
-		["SKU", "Barcode", "Name", "Category", "Unit", ...warehouses.map((w) => `Stock ${w.code}`), "Total stock", "Min stock", "Stock value (IDR)"],
+		[...head.slice(0, 5), ...warehouses.map((w) => t.csv.stockIn(w.code)), ...head.slice(5)],
 		rows.map((p) => [
 			p.sku,
 			p.barcode,

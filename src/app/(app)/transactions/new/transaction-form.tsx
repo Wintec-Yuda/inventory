@@ -6,7 +6,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { TRANSACTION_ACTIONS } from "@/components/app/transaction-actions";
 import { Button } from "@/components/ui/button";
-import { formatIDR, formatNumber } from "@/lib/format";
+import { useI18n } from "@/i18n/client";
 import { APPROVAL_QTY_THRESHOLD, requiresApproval } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { createTransactionAction } from "@/server/actions/transactions";
@@ -28,6 +28,9 @@ const num = "h-9 w-24 rounded-md border bg-background px-2 text-right text-sm ta
 export function TransactionForm({ type, products, warehouses, suppliers }: Props) {
 	const router = useRouter();
 	const [pending, start] = useTransition();
+	const { t, f } = useI18n();
+	const T = t.txForm;
+	const typeLabel = t.types[type];
 	// Default to the main warehouse; transfers go from it to the first branch.
 	const main = warehouses.find((w) => w.code === "SBY") ?? warehouses[0];
 	const [warehouseId, setWarehouseId] = useState(main?.id ?? "");
@@ -88,7 +91,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 				return;
 			}
 			toast.success(
-				res.data.status === "pending" ? `${res.data.number} sent for approval` : `${res.data.number} posted — stock updated`,
+				res.data.status === "pending" ? T.sentForApproval(res.data.number) : T.posted(res.data.number),
 			);
 			router.push(`/transactions/${res.data.id}`);
 		});
@@ -99,7 +102,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 			<div className="space-y-4">
 				<section className="grid gap-4 rounded-2xl border bg-background p-4 sm:grid-cols-2 sm:p-5">
 					<label className="space-y-1.5">
-						<span className="text-sm font-medium">{type === "transfer" ? "From warehouse" : "Warehouse"}</span>
+						<span className="text-sm font-medium">{type === "transfer" ? T.fromWarehouse : T.warehouse}</span>
 						<select
 							value={warehouseId}
 							onChange={(e) => {
@@ -115,12 +118,12 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 								</option>
 							))}
 						</select>
-						{type === "opname" && <span className="block text-xs text-muted-foreground">Changing the warehouse clears the count sheet.</span>}
+						{type === "opname" && <span className="block text-xs text-muted-foreground">{T.clearsSheet}</span>}
 					</label>
 
 					{type === "transfer" && (
 						<label className="space-y-1.5">
-							<span className="text-sm font-medium">To warehouse</span>
+							<span className="text-sm font-medium">{T.toWarehouse}</span>
 							<select value={toWarehouseId} onChange={(e) => setToWarehouseId(e.target.value)} className={field}>
 								{warehouses
 									.filter((w) => w.id !== warehouseId)
@@ -135,9 +138,9 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 
 					{type === "in" && (
 						<label className="space-y-1.5">
-							<span className="text-sm font-medium">Supplier</span>
+							<span className="text-sm font-medium">{T.supplier}</span>
 							<select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className={field}>
-								<option value="">— None —</option>
+								<option value="">{t.common.none}</option>
 								{suppliers.map((s) => (
 									<option key={s.id} value={s.id}>
 										{s.name}
@@ -149,13 +152,13 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 
 					<label className={cn("space-y-1.5", (type === "out" || type === "opname") && "sm:col-span-1", type !== "out" && type !== "opname" && "sm:col-span-2")}>
 						<span className="text-sm font-medium">
-							Note <span className="font-normal text-muted-foreground">(optional)</span>
+							{T.note} <span className="font-normal text-muted-foreground">{t.common.optional}</span>
 						</span>
 						<input
 							value={note}
 							onChange={(e) => setNote(e.target.value)}
 							maxLength={500}
-							placeholder={type === "in" ? "e.g. PO-1234" : type === "out" ? "e.g. Customer order" : "e.g. Monthly count"}
+							placeholder={T.notePlaceholder[type]}
 							className={field}
 						/>
 					</label>
@@ -181,9 +184,9 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 									}
 									if (e.key === "Escape") setPickerOpen(false);
 								}}
-								placeholder="Add a product — search by SKU or name"
+								placeholder={T.addProduct}
 								className={cn(field, "pl-9")}
-								aria-label="Add product"
+								aria-label={T.addProductLabel}
 							/>
 							{pickerOpen && matches.length > 0 && (
 								<ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg">
@@ -200,7 +203,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 													<span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
 												</span>
 												<span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-													{formatNumber(p.byWarehouse[warehouseId] ?? 0)} {p.unit} in stock
+													{T.inStockSuffix(f.number(p.byWarehouse[warehouseId] ?? 0), p.unit)}
 												</span>
 											</button>
 										</li>
@@ -213,24 +216,24 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 					{lines.length === 0 ? (
 						<div className="px-4 py-14 text-center">
 							<meta.icon className="mx-auto size-8 text-muted-foreground/50" />
-							<p className="mt-2 text-sm text-muted-foreground">Search above to add products to this {meta.label.toLowerCase()}.</p>
+							<p className="mt-2 text-sm text-muted-foreground">{T.emptyLines(typeLabel)}</p>
 						</div>
 					) : (
 						<div className="overflow-x-auto">
 							<table className="w-full text-sm">
 								<thead>
 									<tr className="border-b text-left text-xs text-muted-foreground">
-										<th className="px-4 py-2 font-medium">Product</th>
-										<th className="px-3 py-2 text-right font-medium">{type === "opname" ? "System" : "In stock"}</th>
+										<th className="px-4 py-2 font-medium">{T.colProduct}</th>
+										<th className="px-3 py-2 text-right font-medium">{type === "opname" ? T.colSystem : T.colInStock}</th>
 										{type === "opname" ? (
 											<>
-												<th className="px-3 py-2 text-right font-medium">Counted</th>
-												<th className="px-3 py-2 text-right font-medium">Difference</th>
+												<th className="px-3 py-2 text-right font-medium">{T.colCounted}</th>
+												<th className="px-3 py-2 text-right font-medium">{T.colDifference}</th>
 											</>
 										) : (
-											<th className="px-3 py-2 text-right font-medium">Quantity</th>
+											<th className="px-3 py-2 text-right font-medium">{T.colQuantity}</th>
 										)}
-										{type === "in" && <th className="px-3 py-2 text-right font-medium">Unit cost (Rp)</th>}
+										{type === "in" && <th className="px-3 py-2 text-right font-medium">{T.colUnitCost}</th>}
 										<th className="w-10" />
 									</tr>
 								</thead>
@@ -247,7 +250,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 													<span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
 												</td>
 												<td className={cn("px-3 py-2 text-right text-muted-foreground tabular-nums", short && "font-medium text-red-600")}>
-													{formatNumber(have)} <span className="text-xs">{p.unit}</span>
+													{f.number(have)} <span className="text-xs">{p.unit}</span>
 												</td>
 												{type === "opname" ? (
 													<>
@@ -259,7 +262,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 																value={l.countedQty}
 																onChange={(e) => update(i, { countedQty: e.target.value })}
 																className={num}
-																aria-label={`Counted quantity for ${p.name}`}
+																aria-label={T.countedLabel(p.name)}
 															/>
 														</td>
 														<td
@@ -281,7 +284,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 															value={l.quantity}
 															onChange={(e) => update(i, { quantity: e.target.value })}
 															className={cn(num, short && "border-red-400 focus-visible:ring-red-200")}
-															aria-label={`Quantity for ${p.name}`}
+															aria-label={T.qtyLabel(p.name)}
 															aria-invalid={short}
 															autoFocus={i === lines.length - 1}
 														/>
@@ -297,7 +300,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 															value={l.unitCost}
 															onChange={(e) => update(i, { unitCost: e.target.value })}
 															className={cn(num, "w-28")}
-															aria-label={`Unit cost for ${p.name}`}
+															aria-label={T.costLabel(p.name)}
 														/>
 													</td>
 												)}
@@ -306,7 +309,7 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 														type="button"
 														onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
 														className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-red-600"
-														aria-label={`Remove ${p.name}`}
+														aria-label={T.remove(p.name)}
 													>
 														<Trash2 className="size-4" />
 													</button>
@@ -323,22 +326,22 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 
 			<aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
 				<section className="rounded-2xl border bg-background p-4">
-					<h2 className="text-sm font-semibold">Summary</h2>
+					<h2 className="text-sm font-semibold">{T.summary}</h2>
 					<dl className="mt-3 space-y-2 text-sm">
 						<div className="flex justify-between">
-							<dt className="text-muted-foreground">Products</dt>
+							<dt className="text-muted-foreground">{T.products}</dt>
 							<dd className="tabular-nums">{lines.length}</dd>
 						</div>
 						{type !== "opname" && (
 							<div className="flex justify-between">
-								<dt className="text-muted-foreground">Total units</dt>
-								<dd className="tabular-nums">{formatNumber(totalQty)}</dd>
+								<dt className="text-muted-foreground">{T.totalUnits}</dt>
+								<dd className="tabular-nums">{f.number(totalQty)}</dd>
 							</div>
 						)}
 						{type === "in" && (
 							<div className="flex justify-between">
-								<dt className="text-muted-foreground">Total cost</dt>
-								<dd className="tabular-nums">{formatIDR(totalCost)}</dd>
+								<dt className="text-muted-foreground">{T.totalCost}</dt>
+								<dd className="tabular-nums">{f.idr(totalCost)}</dd>
 							</div>
 						)}
 					</dl>
@@ -346,25 +349,25 @@ export function TransactionForm({ type, products, warehouses, suppliers }: Props
 					{shortages.length > 0 ? (
 						<p className="mt-4 flex gap-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-800">
 							<AlertTriangle className="size-4 shrink-0" />
-							{shortages.length === 1 ? "One product exceeds" : `${shortages.length} products exceed`} the stock in this warehouse. The database will refuse it.
+							{T.shortage(shortages.length)}
 						</p>
 					) : needsApproval ? (
 						<p className="mt-4 flex gap-2 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
 							<Info className="size-4 shrink-0" />
 							{type === "opname"
-								? "Stock counts adjust stock, so a manager must approve them."
-								: `More than ${APPROVAL_QTY_THRESHOLD} units — this will be sent to a manager for approval.`}
+								? T.needsApprovalCount
+								: T.needsApprovalOut(APPROVAL_QTY_THRESHOLD)}
 						</p>
 					) : (
 						<p className="mt-4 flex gap-2 rounded-lg bg-emerald-50 p-2.5 text-xs text-emerald-900">
 							<Info className="size-4 shrink-0" />
-							{type === "out" ? `Up to ${APPROVAL_QTY_THRESHOLD} units posts immediately.` : "This posts immediately and updates stock."}
+							{type === "out" ? T.postsNowOut(APPROVAL_QTY_THRESHOLD) : T.postsNow}
 						</p>
 					)}
 
 					<Button type="submit" size="lg" className="mt-4 w-full bg-emerald-600 text-white hover:bg-emerald-700" disabled={pending || lines.length === 0}>
 						{pending && <Loader2 className="size-4 animate-spin" />}
-						{needsApproval ? "Submit for approval" : `Post ${meta.label.toLowerCase()}`}
+						{needsApproval ? T.submitApproval : T.post(typeLabel)}
 					</Button>
 				</section>
 			</aside>

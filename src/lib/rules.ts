@@ -15,10 +15,3 @@ export const can = {
 	manageMasterData: (role: Role) => role === "admin",
 	viewAudit: (role: Role) => role === "manager" || role === "admin",
 };
-
-export const TYPE_LABEL: Record<TransactionType, string> = {
-	in: "Stock in",
-	out: "Stock out",
-	transfer: "Transfer",
-	opname: "Stock count",
-};

@@ -2,15 +2,18 @@
 
 import { Boxes, Menu } from "lucide-react";
 import { useState } from "react";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { useI18n } from "@/i18n/client";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Role } from "@/server/db/schema";
 import { SidebarNav } from "./sidebar-nav";
 
 export function MobileNav({ role, pendingCount }: { role: Role; pendingCount: number }) {
 	const [open, setOpen] = useState(false);
+	const { t } = useI18n();
 	return (
 		<Sheet open={open} onOpenChange={setOpen}>
-			<SheetTrigger aria-label="Open menu" className="grid size-9 place-items-center rounded-lg border bg-background lg:hidden">
+			<SheetTrigger aria-label={t.nav.openMenu} className="grid size-9 place-items-center rounded-lg border bg-background lg:hidden">
 				<Menu className="size-4" />
 			</SheetTrigger>
 			<SheetContent side="left" className="w-72 p-4">
@@ -21,6 +24,7 @@ export function MobileNav({ role, pendingCount }: { role: Role; pendingCount: nu
 					Gudangku
 				</SheetTitle>
 				<SidebarNav role={role} pendingCount={pendingCount} onNavigate={() => setOpen(false)} />
+				<LanguageSwitcher className="mt-6 self-start" />
 			</SheetContent>
 		</Sheet>
 	);

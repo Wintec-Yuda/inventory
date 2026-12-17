@@ -6,6 +6,8 @@ import { NotificationsBell } from "@/components/app/notifications-bell";
 import { RoleSwitcher } from "@/components/app/role-switcher";
 import { ScrollToTop } from "@/components/app/scroll-to-top";
 import { SidebarNav } from "@/components/app/sidebar-nav";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
 import { getShellData } from "@/server/queries/shell";
 
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
 	const user = await requireUser();
-	const shell = await getShellData(user.id);
+	const [shell, { t }] = await Promise.all([getShellData(user.id), getI18n()]);
 
 	return (
 		<div className="min-h-svh bg-muted/30 lg:grid lg:grid-cols-[240px_1fr]">
@@ -27,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 				</Link>
 				<SidebarNav role={user.role} pendingCount={shell.pendingCount} />
 				<div className="mt-auto rounded-xl border border-dashed bg-muted/40 p-3 text-xs text-muted-foreground">
-					Demo data resets every night at 00:00 WIB.
+					{t.nav.resetNote}
 				</div>
 			</aside>
 
@@ -35,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 				<header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6">
 					<MobileNav role={user.role} pendingCount={shell.pendingCount} />
 					<div className="flex-1" />
+					<LanguageSwitcher className="hidden sm:inline-flex" />
 					<NewTransactionMenu />
 					<NotificationsBell items={shell.notifications} unread={shell.unreadCount} />
 					<RoleSwitcher

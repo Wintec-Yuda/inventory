@@ -1,10 +1,10 @@
 "use client";
 
+import { useI18n } from "@/i18n/client";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const fmtDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
 export function MovementChart({ data }: { data: { day: string; in: number; out: number }[] }) {
+	const { t, f } = useI18n();
 	return (
 		<div className="h-72 w-full">
 			<ResponsiveContainer>
@@ -12,7 +12,7 @@ export function MovementChart({ data }: { data: { day: string; in: number; out: 
 					<CartesianGrid vertical={false} stroke="var(--color-border)" />
 					<XAxis
 						dataKey="day"
-						tickFormatter={fmtDay}
+						tickFormatter={f.day}
 						tickLine={false}
 						axisLine={false}
 						fontSize={11}
@@ -23,12 +23,13 @@ export function MovementChart({ data }: { data: { day: string; in: number; out: 
 					<YAxis tickLine={false} axisLine={false} fontSize={11} stroke="var(--color-muted-foreground)" />
 					<Tooltip
 						cursor={{ fill: "var(--color-muted)", opacity: 0.6 }}
-						labelFormatter={(d) => fmtDay(String(d))}
+						labelFormatter={(d) => f.day(String(d))}
+						formatter={(v) => f.number(Number(v))}
 						contentStyle={{ borderRadius: 10, border: "1px solid var(--color-border)", fontSize: 12 }}
 					/>
 					<Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-					<Bar dataKey="in" name="Stock in" fill="var(--color-emerald-500)" radius={[3, 3, 0, 0]} maxBarSize={14} />
-					<Bar dataKey="out" name="Stock out" fill="var(--color-orange-400)" radius={[3, 3, 0, 0]} maxBarSize={14} />
+					<Bar dataKey="in" name={t.dashboard.chartIn} fill="var(--color-emerald-500)" radius={[3, 3, 0, 0]} maxBarSize={14} />
+					<Bar dataKey="out" name={t.dashboard.chartOut} fill="var(--color-orange-400)" radius={[3, 3, 0, 0]} maxBarSize={14} />
 				</BarChart>
 			</ResponsiveContainer>
 		</div>

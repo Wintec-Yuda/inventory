@@ -11,6 +11,7 @@ import * as s from "../db/schema";
 import type { TransactionType } from "../db/schema";
 import { CATALOG, DEMO_USERS, SUPPLIERS, WAREHOUSES } from "./data";
 import { requiresApproval } from "../../lib/rules";
+import { notificationRow } from "../notification-row";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -130,10 +131,11 @@ export async function resetDemo(db: Db, now = new Date()) {
 				for (const u of [manager, admin]) {
 					notes.push({
 						userId: u.id,
-						type: "approval_request",
-						title: `Approval needed: ${trx.number}`,
-						body: `${staff.name} submitted ${opts.type === "opname" ? "a stock count" : "a stock-out"} that needs approval.`,
-						link: `/transactions/${trx.id}`,
+						...notificationRow({
+							type: "approval_request",
+							data: { number: trx.number, actor: staff.name, what: opts.type === "opname" ? "count" : "out", qty: opts.lines.reduce((a, l) => a + (l.quantity ?? 0), 0) },
+							link: `/transactions/${trx.id}`,
+						}),
 						createdAt: opts.at,
 					});
 				}
@@ -146,7 +148,12 @@ export async function resetDemo(db: Db, now = new Date()) {
 					sql`UPDATE transactions SET status = 'rejected', rejection_reason = ${opts.rejectionReason ?? null}, approved_by = ${manager.id}, approved_at = ${decidedAt.toISOString()}::timestamptz WHERE id = ${trx.id}`,
 				);
 				audit.push({ actorId: manager.id, action: "transaction.rejected", entity: "transaction", entityId: trx.id, changes: { number: trx.number, reason: opts.rejectionReason }, createdAt: decidedAt });
-				notes.push({ userId: creator, type: "rejected", title: `${trx.number} was rejected`, body: opts.rejectionReason, link: `/transactions/${trx.id}`, readAt: decidedAt, createdAt: decidedAt });
+				notes.push({
+					userId: creator,
+					...notificationRow({ type: "rejected", data: { number: trx.number, actor: manager.name, reason: opts.rejectionReason }, link: `/transactions/${trx.id}` }),
+					readAt: decidedAt,
+					createdAt: decidedAt,
+				});
 				return trx;
 			}
 
@@ -168,10 +175,11 @@ export async function resetDemo(db: Db, now = new Date()) {
 				audit.push({ actorId: manager.id, action: "transaction.approved", entity: "transaction", entityId: trx.id, changes: { number: trx.number }, createdAt: decidedAt });
 				notes.push({
 					userId: creator,
-					type: "approved",
-					title: `${trx.number} was approved`,
-					body: `${manager.name} approved your transaction.`,
-					link: `/transactions/${trx.id}`,
+					...notificationRow({
+						type: "approved",
+						data: { number: trx.number, actor: manager.name, what: opts.type === "opname" ? "count" : "request" },
+						link: `/transactions/${trx.id}`,
+					}),
 					readAt: now.getTime() - decidedAt.getTime() > 2 * DAY ? decidedAt : null,
 					createdAt: decidedAt,
 				});
@@ -358,7 +366,7 @@ export async function resetDemo(db: Db, now = new Date()) {
 		const low = [...totals].filter(([pid, q]) => q < byId.get(pid)!.min).length;
 		if (low) {
 			for (const u of [manager, admin]) {
-				notes.push({ userId: u.id, type: "low_stock", title: `${low} products are below minimum stock`, body: "Review and restock them soon.", link: "/products?stock=low", createdAt: new Date(now.getTime() - 3 * HOUR) });
+				notes.push({ userId: u.id, ...notificationRow({ type: "low_stock", data: { count: low }, link: "/products?stock=low" }), createdAt: new Date(now.getTime() - 3 * HOUR) });
 			}
 		}
 

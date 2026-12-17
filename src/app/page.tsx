@@ -20,15 +20,18 @@ import {
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Reveal } from "@/components/landing/reveal";
+import { getI18n } from "@/i18n/server";
 import { signInAs } from "@/server/actions/session";
 import { getCurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { users, type Role } from "@/server/db/schema";
 
-export const metadata: Metadata = {
-	title: { absolute: "Gudangku — Multi-warehouse inventory demo" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+	const { t } = await getI18n();
+	return { title: { absolute: t.meta.landingTitle } };
+}
 export const dynamic = "force-dynamic";
 
 const GITHUB = "https://github.com/Wintec-Yuda/inventory";
@@ -42,59 +45,16 @@ function GithubIcon({ className }: { className?: string }) {
 	);
 }
 
-const PROBLEMS = [
-	{
-		problem: "Spreadsheet stock never matches the shelf.",
-		answer: "Stock is a ledger, not an editable number. Every unit in or out is a movement you can trace.",
-		icon: ScrollText,
-	},
-	{
-		problem: "Large orders leave the warehouse without anyone signing off.",
-		answer: "Stock-outs above 50 units and every stock count wait for a manager. Nobody approves their own request.",
-		icon: ClipboardCheck,
-	},
-	{
-		problem: "When numbers change, nobody knows who changed them.",
-		answer: "An audit log records who did what and when, down to the before and after value of each field.",
-		icon: History,
-	},
+const PROBLEM_ICONS = [ScrollText, ClipboardCheck, History];
+const FLOW_STYLE = [
+	{ icon: UserRound, tone: "bg-emerald-50 text-emerald-700" },
+	{ icon: Bell, tone: "bg-amber-50 text-amber-700" },
+	{ icon: ClipboardCheck, tone: "bg-sky-50 text-sky-700" },
+	{ icon: Database, tone: "bg-violet-50 text-violet-700" },
 ];
-
-const FLOW = [
-	{ who: "Staff", what: "Requests 70 units out of the Surabaya warehouse", icon: UserRound, tone: "bg-emerald-50 text-emerald-700" },
-	{ who: "System", what: "Over 50 units — holds it and notifies managers", icon: Bell, tone: "bg-amber-50 text-amber-700" },
-	{ who: "Manager", what: "Reviews live stock, then approves or rejects with a reason", icon: ClipboardCheck, tone: "bg-sky-50 text-sky-700" },
-	{ who: "Database", what: "Posts it atomically — or refuses if stock ran short meanwhile", icon: Database, tone: "bg-violet-50 text-violet-700" },
-];
-
-const FEATURES = [
-	{ icon: LayoutDashboard, title: "Dashboard", text: "Stock value, low-stock alerts, pending approvals and a 30-day movement chart." },
-	{ icon: Boxes, title: "Products & stock card", text: "Live stock per warehouse and every movement with a running balance." },
-	{ icon: ArrowDownToLine, title: "Stock in & out", text: "Receipts record unit cost; stock-outs are valued at moving-average cost." },
-	{ icon: ArrowLeftRight, title: "Transfers", text: "Move goods between warehouses in one transaction, both sides or neither." },
-	{ icon: ClipboardList, title: "Stock counts", text: "Enter what is on the shelf; the system books the difference after approval." },
-	{ icon: Bell, title: "Notifications", text: "Approval requests, decisions and products dropping below minimum stock." },
-	{ icon: FileSpreadsheet, title: "CSV export", text: "Products and transactions, filtered the way you see them on screen." },
-	{ icon: Smartphone, title: "Works on a phone", text: "Record a stock count while walking the aisles." },
-];
-
-const ROLES: Record<Role, { icon: typeof UserRound; title: string; try: string[] }> = {
-	staff: {
-		icon: UserRound,
-		title: "Warehouse operator",
-		try: ["Request more than 50 units — watch it wait for approval", "Try taking more than is in stock"],
-	},
-	manager: {
-		icon: ClipboardCheck,
-		title: "Warehouse manager",
-		try: ["Approve or reject the 2 requests waiting today", "Open a product's stock card"],
-	},
-	admin: {
-		icon: ShieldCheck,
-		title: "System administrator",
-		try: ["Add a product, supplier or warehouse", "See before/after values in the audit log"],
-	},
-};
+const FEATURE_ICONS = [LayoutDashboard, Boxes, ArrowDownToLine, ArrowLeftRight, ClipboardList, Bell, FileSpreadsheet, Smartphone];
+const POINT_ICONS = [ScrollText, Lock, Database, ShieldCheck];
+const ROLE_ICONS: Record<Role, typeof UserRound> = { staff: UserRound, manager: ClipboardCheck, admin: ShieldCheck };
 const ORDER: Role[] = ["staff", "manager", "admin"];
 
 const SQL = `-- post_transaction(): every stock change goes through here
@@ -114,7 +74,8 @@ IF v_qty < it.quantity THEN
 END IF;`;
 
 export default async function LandingPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-	const [{ next }, current] = await Promise.all([searchParams, getCurrentUser()]);
+	const [{ next }, current, { t }] = await Promise.all([searchParams, getCurrentUser(), getI18n()]);
+	const L = t.landing;
 	const demoUsers = (await db.select().from(users).orderBy(asc(users.email))).sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
 	const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 
@@ -131,26 +92,27 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 					</Link>
 					<nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
 						<a href="#how" className="hover:text-foreground">
-							How it works
+							{L.nav.how}
 						</a>
 						<a href="#features" className="hover:text-foreground">
-							Features
+							{L.nav.features}
 						</a>
 						<a href="#engineering" className="hover:text-foreground">
-							Under the hood
+							{L.nav.engineering}
 						</a>
 					</nav>
 					<div className="ml-auto flex items-center gap-2">
-						<a href={GITHUB} target="_blank" rel="noreferrer" aria-label="Source code on GitHub" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+						<LanguageSwitcher />
+						<a href={GITHUB} target="_blank" rel="noreferrer" aria-label={L.github} className="hidden size-9 place-items-center sm:grid rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
 							<GithubIcon className="size-5" />
 						</a>
 						{current ? (
-							<Link href="/dashboard" className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-								Open app
+							<Link href="/dashboard" className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white hover:bg-emerald-700">
+								{L.openApp}
 							</Link>
 						) : (
-							<a href="#demo" className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-								Try the demo
+							<a href="#demo" className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white hover:bg-emerald-700">
+								{L.tryDemo}
 							</a>
 						)}
 					</div>
@@ -164,35 +126,30 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 					<div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:pt-14 lg:pb-24">
 						<div className="animate-in duration-700 fade-in slide-in-from-bottom-4">
 							<p className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
-								<span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Live demo · resets every night
+								<span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> {L.badge}
 							</p>
 							<h1 className="mt-5 text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
-								Inventory you can trust, across every warehouse.
+								{L.title}
 							</h1>
 							<p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-								Gudangku tracks stock in, out and between warehouses, makes big stock-outs wait for a manager, and keeps a full audit
-								trail. The database itself guarantees stock never goes negative.
+								{L.lead}
 							</p>
 							<div className="mt-8 flex flex-wrap gap-3">
 								{current ? (
 									<Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-medium text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700">
-										Continue as <span className="capitalize">{current.role}</span> <ArrowRight className="size-4" />
+										{L.continueAs} {t.roles[current.role]} <ArrowRight className="size-4" />
 									</Link>
 								) : (
 									<a href="#demo" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-medium text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700">
-										Try the live demo <ArrowRight className="size-4" />
+										{L.tryLive} <ArrowRight className="size-4" />
 									</a>
 								)}
 								<a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border bg-background px-5 py-3 font-medium hover:bg-muted">
-									<GithubIcon className="size-4" /> View the code
+									<GithubIcon className="size-4" /> {L.viewCode}
 								</a>
 							</div>
 							<dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t pt-6">
-								{[
-									["3", "warehouses"],
-									["60", "products"],
-									["90 days", "of history"],
-								].map(([v, l]) => (
+								{L.stats.map(([v, l]) => (
 									<div key={l}>
 										<dt className="sr-only">{l}</dt>
 										<dd className="text-2xl font-semibold tracking-tight">{v}</dd>
@@ -212,7 +169,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 								</div>
 								<Image
 									src="/screenshots/dashboard.jpg"
-									alt="Gudangku dashboard with stock value, low-stock count, approvals and a 30-day movement chart"
+									alt={L.heroAlt}
 									width={2880}
 									height={1800}
 									priority
@@ -221,7 +178,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 								/>
 							</div>
 							<div className="absolute -bottom-8 -left-4 hidden w-36 overflow-hidden rounded-[1.4rem] border-4 border-zinc-900 bg-zinc-900 shadow-2xl sm:block lg:-left-8">
-								<Image src="/screenshots/mobile.jpg" alt="Gudangku dashboard on a phone" width={780} height={1688} sizes="144px" className="h-auto w-full rounded-[1.05rem]" />
+								<Image src="/screenshots/mobile.jpg" alt={L.mobileAlt} width={780} height={1688} sizes="144px" className="h-auto w-full rounded-[1.05rem]" />
 							</div>
 						</div>
 					</div>
@@ -231,23 +188,26 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 				<section className="border-y bg-muted/40">
 					<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 						<Reveal>
-							<p className="text-sm font-semibold text-emerald-700">Why it exists</p>
-							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">Three problems every warehouse team knows.</h2>
+							<p className="text-sm font-semibold text-emerald-700">{L.why}</p>
+							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">{L.whyTitle}</h2>
 						</Reveal>
 						<div className="mt-10 grid gap-4 md:grid-cols-3">
-							{PROBLEMS.map((p, i) => (
-								<Reveal key={p.problem} delay={i * 120}>
+							{L.problems.map((p, i) => {
+								const Icon = PROBLEM_ICONS[i];
+								return (
+								<Reveal key={i} delay={i * 120}>
 									<div className="h-full rounded-2xl border bg-background p-6">
 										<p className="text-sm text-muted-foreground line-through decoration-red-300">{p.problem}</p>
 										<div className="mt-5 flex gap-3">
 											<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-												<p.icon className="size-4.5" />
+												<Icon className="size-4.5" />
 											</span>
 											<p className="font-medium text-pretty">{p.answer}</p>
 										</div>
 									</div>
 								</Reveal>
-							))}
+								);
+							})}
 						</div>
 					</div>
 				</section>
@@ -256,35 +216,38 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 				<section id="how" className="scroll-mt-16">
 					<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 						<Reveal>
-							<p className="text-sm font-semibold text-emerald-700">How it works</p>
-							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">One request, from the warehouse floor to the ledger.</h2>
+							<p className="text-sm font-semibold text-emerald-700">{L.how}</p>
+							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">{L.howTitle}</h2>
 						</Reveal>
 						<ol className="mt-10 grid gap-3 md:grid-cols-4">
-							{FLOW.map((s, i) => (
-								<li key={s.who} className="relative">
+							{L.flow.map((s, i) => {
+								const { icon: Icon, tone } = FLOW_STYLE[i];
+								return (
+								<li key={i} className="relative">
 									<Reveal delay={i * 120} className="h-full">
 										<div className="h-full rounded-2xl border bg-background p-5">
 											<div className="flex items-center gap-3">
-												<span className={`grid size-10 place-items-center rounded-xl ${s.tone}`}>
-													<s.icon className="size-5" />
+												<span className={`grid size-10 place-items-center rounded-xl ${tone}`}>
+													<Icon className="size-5" />
 												</span>
-												<span className="text-xs font-medium text-muted-foreground">Step {i + 1}</span>
+												<span className="text-xs font-medium text-muted-foreground">{L.step(i + 1)}</span>
 											</div>
 											<p className="mt-4 font-semibold">{s.who}</p>
 											<p className="mt-1 text-sm text-muted-foreground">{s.what}</p>
 										</div>
 									</Reveal>
-									{i < FLOW.length - 1 && (
+									{i < L.flow.length - 1 && (
 										<ArrowRight className="absolute top-1/2 -right-3 z-10 hidden size-5 -translate-y-1/2 rounded-full bg-background text-muted-foreground md:block" />
 									)}
 								</li>
-							))}
+								);
+							})}
 						</ol>
 						<Reveal delay={200}>
 							<div className="mt-10 overflow-hidden rounded-2xl border bg-background shadow-lg shadow-black/5">
 								<Image
 									src="/screenshots/approval.jpg"
-									alt="A pending stock-out with live available stock and Approve / Reject buttons"
+									alt={L.approvalAlt}
 									width={2880}
 									height={1120}
 									sizes="(min-width: 1152px) 1104px, 100vw"
@@ -299,25 +262,28 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 				<section id="features" className="scroll-mt-16 border-y bg-muted/40">
 					<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 						<Reveal>
-							<p className="text-sm font-semibold text-emerald-700">Features</p>
-							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">Everything a small multi-warehouse business runs on.</h2>
+							<p className="text-sm font-semibold text-emerald-700">{L.features}</p>
+							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">{L.featuresTitle}</h2>
 						</Reveal>
 						<div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-							{FEATURES.map((f, i) => (
-								<Reveal key={f.title} delay={(i % 4) * 80}>
+							{L.featureList.map((f, i) => {
+								const Icon = FEATURE_ICONS[i];
+								return (
+								<Reveal key={i} delay={(i % 4) * 80}>
 									<div className="h-full rounded-2xl border bg-background p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-										<f.icon className="size-5 text-emerald-600" />
+										<Icon className="size-5 text-emerald-600" />
 										<p className="mt-3 font-semibold">{f.title}</p>
 										<p className="mt-1 text-sm text-muted-foreground">{f.text}</p>
 									</div>
 								</Reveal>
-							))}
+								);
+							})}
 						</div>
 						<Reveal delay={150}>
 							<div className="mt-10 overflow-hidden rounded-2xl border bg-background shadow-lg shadow-black/5">
 								<Image
 									src="/screenshots/stock-card.jpg"
-									alt="Product page with stock per warehouse and a stock card with running balance"
+									alt={L.stockCardAlt}
 									width={2880}
 									height={1800}
 									sizes="(min-width: 1152px) 1104px, 100vw"
@@ -332,23 +298,21 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 				<section id="engineering" className="scroll-mt-16 bg-zinc-950 text-zinc-100">
 					<div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2">
 						<Reveal>
-							<p className="text-sm font-semibold text-emerald-400">Under the hood</p>
-							<h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Correct even when ten people press “Post” at once.</h2>
+							<p className="text-sm font-semibold text-emerald-400">{L.engineering}</p>
+							<h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{L.engineeringTitle}</h2>
 							<ul className="mt-8 space-y-5 text-zinc-300">
-								{[
-									{ icon: ScrollText, t: "Append-only ledger", d: "Stock is the sum of movements. Nothing is overwritten, so history can always be replayed." },
-									{ icon: Lock, t: "Locks in the database", d: "One Postgres function posts every transaction, taking advisory locks per product × warehouse before it checks stock." },
-									{ icon: Database, t: "Moving-average cost", d: "Stock-outs are valued at the average cost at posting time, kept to 6 decimals so no rupiah is lost to rounding." },
-									{ icon: ShieldCheck, t: "Tested against real Postgres", d: "Integration tests race 8 stock-outs for the same 10 units: exactly 3 succeed, stock never goes negative." },
-								].map((x) => (
-									<li key={x.t} className="flex gap-4">
-										<x.icon className="mt-0.5 size-5 shrink-0 text-emerald-400" />
+								{L.points.map((x, i) => {
+									const Icon = POINT_ICONS[i];
+									return (
+									<li key={i} className="flex gap-4">
+										<Icon className="mt-0.5 size-5 shrink-0 text-emerald-400" />
 										<span>
 											<span className="block font-medium text-zinc-50">{x.t}</span>
 											<span className="text-sm">{x.d}</span>
 										</span>
 									</li>
-								))}
+									);
+								})}
 							</ul>
 						</Reveal>
 						<Reveal delay={150}>
@@ -377,15 +341,15 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 					<div className="pointer-events-none absolute inset-x-0 bottom-0 h-96 bg-[radial-gradient(ellipse_at_bottom,var(--color-emerald-100),transparent_65%)]" />
 					<div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6">
 						<Reveal>
-							<p className="text-sm font-semibold text-emerald-700">Try it yourself</p>
-							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">Pick a role. No sign-up, no password.</h2>
+							<p className="text-sm font-semibold text-emerald-700">{L.tryIt}</p>
+							<h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-balance">{L.tryTitle}</h2>
 							<p className="mt-3 max-w-2xl text-muted-foreground">
-								You can switch roles any time from the top-right menu — the best way to see the approval flow from both sides.
+								{L.tryText}
 							</p>
 						</Reveal>
 						<div className="mt-10 grid gap-4 md:grid-cols-3">
 							{demoUsers.map((u, i) => {
-								const info = ROLES[u.role];
+								const Icon = ROLE_ICONS[u.role];
 								const isCurrent = current?.id === u.id;
 								return (
 									<Reveal key={u.id} delay={i * 120} className="h-full">
@@ -396,19 +360,19 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 											>
 												<div className="flex items-center justify-between">
 													<span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-														<info.icon className="size-5" />
+														<Icon className="size-5" />
 													</span>
-													{isCurrent && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Current</span>}
+													{isCurrent && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{L.current}</span>}
 												</div>
 												<p className="mt-5 text-lg font-semibold">
-													Enter as <span className="capitalize">{u.role}</span>
+													{L.enterAs} {t.roles[u.role]}
 												</p>
 												<p className="text-sm text-muted-foreground">
-													{u.name} · {info.title}
+													{u.name} · {t.roleTitles[u.role]}
 												</p>
-												<p className="mt-5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Try this</p>
+												<p className="mt-5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{L.tryThis}</p>
 												<ul className="mt-2 flex-1 space-y-1.5 text-sm">
-													{info.try.map((c) => (
+													{L.roleTry[u.role].map((c) => (
 														<li key={c} className="flex gap-2">
 															<span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-500" />
 															{c}
@@ -416,7 +380,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 													))}
 												</ul>
 												<span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
-													Open the app <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+													{L.openTheApp} <ArrowRight className="size-4 transition group-hover:translate-x-1" />
 												</span>
 											</button>
 										</form>
@@ -431,18 +395,18 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 			<footer className="border-t">
 				<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-6">
 					<p>
-						Built by{" "}
+						{L.builtBy}{" "}
 						<a href={PORTFOLIO} target="_blank" rel="noreferrer" className="font-medium text-foreground hover:underline">
 							Mochamad Yuda Trinurais
 						</a>{" "}
-						· a portfolio project. All companies and people in the demo are fictional.
+						{L.footerNote}
 					</p>
 					<div className="flex gap-4">
 						<a href={GITHUB} target="_blank" rel="noreferrer" className="hover:text-foreground">
-							Source code
+							{L.sourceCode}
 						</a>
 						<a href={PORTFOLIO} target="_blank" rel="noreferrer" className="hover:text-foreground">
-							Portfolio
+							{L.portfolio}
 						</a>
 					</div>
 				</div>

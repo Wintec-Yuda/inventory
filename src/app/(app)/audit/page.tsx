@@ -1,9 +1,8 @@
 import { count, desc, eq, like } from "drizzle-orm";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
-import { formatDateTime } from "@/lib/format";
+import { getI18n, pageTitle } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
@@ -11,9 +10,10 @@ import { db } from "@/server/db";
 import { auditLogs, users } from "@/server/db/schema";
 import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Audit log" };
+export const generateMetadata = pageTitle((t) => t.nav.audit);
 
-const ENTITIES = ["transaction", "product", "category", "supplier", "warehouse"];
+const ENTITIES = ["transaction", "product", "category", "supplier", "warehouse"] as const;
+type Entity = (typeof ENTITIES)[number];
 const PAGE_SIZE = 30;
 
 const ACTION_TONE: Record<string, string> = {
@@ -52,7 +52,9 @@ function Changes({ value }: { value: unknown }) {
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ entity?: string; page?: string }> }) {
 	const [user, sp] = await Promise.all([requireUser(), searchParams]);
 	if (!can.viewAudit(user.role)) redirect("/dashboard");
-	const entity = ENTITIES.includes(sp.entity ?? "") ? sp.entity : undefined;
+	const entity = ENTITIES.includes(sp.entity as Entity) ? (sp.entity as Entity) : undefined;
+	const { t, f } = await getI18n();
+	const A = t.audit;
 	const page = Math.max(1, Number(sp.page) || 1);
 	const where = entity ? like(auditLogs.action, `${entity}.%`) : undefined;
 
@@ -95,15 +97,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
 	return (
 		<>
-			<PageHeader title="Audit log" description="Every change to stock and master data, who made it and when." />
+			<PageHeader title={A.title} description={A.subtitle} />
 			<nav className="mb-4 flex flex-wrap gap-1 text-sm">
 				{[undefined, ...ENTITIES].map((e) => (
 					<Link
 						key={e ?? "all"}
 						href={href({ entity: e, page: 1 })}
-						className={cn("rounded-full border px-3 py-1 capitalize", entity === e ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted")}
+						className={cn("rounded-full border px-3 py-1", entity === e ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted")}
 					>
-						{e ? (e === "category" ? "categories" : `${e}s`) : "All"}
+						{A.filters[e ?? "all"]}
 					</Link>
 				))}
 			</nav>
@@ -112,10 +114,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 					<table className="w-full text-sm">
 						<thead>
 							<tr className="border-b text-left text-xs text-muted-foreground">
-								<th className="px-4 py-2.5 font-medium">When</th>
-								<th className="px-4 py-2.5 font-medium">Who</th>
-								<th className="px-4 py-2.5 font-medium">Action</th>
-								<th className="px-4 py-2.5 font-medium">Details</th>
+								<th className="px-4 py-2.5 font-medium">{A.colWhen}</th>
+								<th className="px-4 py-2.5 font-medium">{A.colWho}</th>
+								<th className="px-4 py-2.5 font-medium">{A.colAction}</th>
+								<th className="px-4 py-2.5 font-medium">{A.colDetails}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -124,18 +126,18 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 								const link = linkFor(r);
 								return (
 									<tr key={r.id} className="border-b align-top last:border-0">
-										<td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{formatDateTime(r.createdAt)}</td>
+										<td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{f.dateTime(r.createdAt)}</td>
 										<td className="px-4 py-2.5 whitespace-nowrap">
-											{r.actor ?? "System"}
-											{r.role && <span className="block text-xs text-muted-foreground capitalize">{r.role}</span>}
+											{r.actor ?? A.system}
+											{r.role && <span className="block text-xs text-muted-foreground">{t.roles[r.role]}</span>}
 										</td>
 										<td className="px-4 py-2.5 whitespace-nowrap">
 											<span className={cn("rounded-md px-1.5 py-0.5 text-xs font-medium", ACTION_TONE[verb] ?? "bg-muted")}>
-												{ent} {verb}
+												{A.entities[ent] ?? ent} {A.verbs[verb] ?? verb}
 											</span>
 											{link && (
 												<Link href={link} className="ml-2 text-xs text-emerald-700 hover:underline">
-													open
+													{t.common.open}
 												</Link>
 											)}
 										</td>
@@ -150,13 +152,13 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 				</div>
 				<div className="flex items-center justify-between border-t px-4 py-2.5">
 					<span className="text-xs text-muted-foreground">
-						{n.toLocaleString("en-US")} entries · page {page} of {pages}
+						{A.entries(f.number(n), page, pages)}
 					</span>
 					<div className="flex gap-1">
-						<Link href={href({ page: page - 1 })} aria-label="Previous page" className={cn("grid size-8 place-items-center rounded-md border hover:bg-muted", page <= 1 && "pointer-events-none opacity-40")}>
+						<Link href={href({ page: page - 1 })} aria-label={t.common.prevPage} className={cn("grid size-8 place-items-center rounded-md border hover:bg-muted", page <= 1 && "pointer-events-none opacity-40")}>
 							<ChevronLeft className="size-4" />
 						</Link>
-						<Link href={href({ page: page + 1 })} aria-label="Next page" className={cn("grid size-8 place-items-center rounded-md border hover:bg-muted", page >= pages && "pointer-events-none opacity-40")}>
+						<Link href={href({ page: page + 1 })} aria-label={t.common.nextPage} className={cn("grid size-8 place-items-center rounded-md border hover:bg-muted", page >= pages && "pointer-events-none opacity-40")}>
 							<ChevronRight className="size-4" />
 						</Link>
 					</div>

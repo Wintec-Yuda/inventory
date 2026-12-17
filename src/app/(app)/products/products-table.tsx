@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { StockBadge } from "@/components/app/badges";
-import { formatIDR, formatNumber } from "@/lib/format";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { ProductWithStock } from "@/server/queries/inventory";
 
@@ -20,6 +20,8 @@ const selectClass =
 
 export function ProductsTable({ products, categories, warehouses }: Props) {
 	const params = useSearchParams();
+	const { t, f } = useI18n();
+	const P = t.products;
 	const router = useRouter();
 	const pathname = usePathname();
 	const [q, setQ] = useState(params.get("q") ?? "");
@@ -57,29 +59,29 @@ export function ProductsTable({ products, categories, warehouses }: Props) {
 					<input
 						value={q}
 						onChange={(e) => setQ(e.target.value)}
-						placeholder="Search SKU, name or barcode…"
+						placeholder={P.search}
 						className="h-9 w-full rounded-lg border bg-background pr-3 pl-8 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 					/>
 				</div>
-				<select aria-label="Category" value={category} onChange={(e) => setParam("category", e.target.value)} className={selectClass}>
-					<option value="">All categories</option>
+				<select aria-label={P.colCategory} value={category} onChange={(e) => setParam("category", e.target.value)} className={selectClass}>
+					<option value="">{P.allCategories}</option>
 					{categories.map((c) => (
 						<option key={c.id} value={c.id}>
 							{c.name}
 						</option>
 					))}
 				</select>
-				<select aria-label="Stock level" value={stock} onChange={(e) => setParam("stock", e.target.value)} className={selectClass}>
-					<option value="">Any stock level</option>
-					<option value="low">Below minimum</option>
-					<option value="out">Out of stock</option>
+				<select aria-label={P.colStatus} value={stock} onChange={(e) => setParam("stock", e.target.value)} className={selectClass}>
+					<option value="">{P.anyStock}</option>
+					<option value="low">{P.belowMin}</option>
+					<option value="out">{P.outOfStock}</option>
 				</select>
 				<label className="flex items-center gap-1.5 px-1 text-sm text-muted-foreground">
 					<input type="checkbox" checked={archived} onChange={(e) => setParam("archived", e.target.checked ? "1" : "")} />
-					Archived
+					{P.archived}
 				</label>
 				<a href={exportHref} className="ml-auto h-9 rounded-lg border px-3 text-sm leading-9 font-medium hover:bg-muted">
-					Export CSV
+					{t.common.exportCsv}
 				</a>
 			</div>
 
@@ -87,17 +89,17 @@ export function ProductsTable({ products, categories, warehouses }: Props) {
 				<table className="w-full text-sm">
 					<thead>
 						<tr className="border-b text-left text-xs text-muted-foreground">
-							<th className="px-4 py-2.5 font-medium">Product</th>
-							<th className="hidden px-4 py-2.5 font-medium md:table-cell">Category</th>
+							<th className="px-4 py-2.5 font-medium">{P.colProduct}</th>
+							<th className="hidden px-4 py-2.5 font-medium md:table-cell">{P.colCategory}</th>
 							{warehouses.map((w) => (
 								<th key={w.id} className="hidden px-3 py-2.5 text-right font-medium lg:table-cell">
 									{w.code}
 								</th>
 							))}
-							<th className="px-4 py-2.5 text-right font-medium">Total</th>
-							<th className="hidden px-4 py-2.5 text-right font-medium sm:table-cell">Min</th>
-							<th className="hidden px-4 py-2.5 text-right font-medium xl:table-cell">Value</th>
-							<th className="px-4 py-2.5 font-medium">Status</th>
+							<th className="px-4 py-2.5 text-right font-medium">{P.colTotal}</th>
+							<th className="hidden px-4 py-2.5 text-right font-medium sm:table-cell">{P.colMin}</th>
+							<th className="hidden px-4 py-2.5 text-right font-medium xl:table-cell">{P.colValue}</th>
+							<th className="px-4 py-2.5 font-medium">{P.colStatus}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -112,25 +114,25 @@ export function ProductsTable({ products, categories, warehouses }: Props) {
 								<td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{p.category}</td>
 								{warehouses.map((w) => (
 									<td key={w.id} className="hidden px-3 py-2.5 text-right text-muted-foreground tabular-nums lg:table-cell">
-										{formatNumber(p.byWarehouse[w.id] ?? 0)}
+										{f.number(p.byWarehouse[w.id] ?? 0)}
 									</td>
 								))}
 								<td className={cn("px-4 py-2.5 text-right font-semibold tabular-nums", p.stock < p.minStock && "text-orange-600", p.stock <= 0 && "text-red-600")}>
-									{formatNumber(p.stock)} <span className="text-xs font-normal text-muted-foreground">{p.unit}</span>
+									{f.number(p.stock)} <span className="text-xs font-normal text-muted-foreground">{p.unit}</span>
 								</td>
-								<td className="hidden px-4 py-2.5 text-right text-muted-foreground tabular-nums sm:table-cell">{formatNumber(p.minStock)}</td>
-								<td className="hidden px-4 py-2.5 text-right tabular-nums xl:table-cell">{formatIDR(p.stockValue)}</td>
+								<td className="hidden px-4 py-2.5 text-right text-muted-foreground tabular-nums sm:table-cell">{f.number(p.minStock)}</td>
+								<td className="hidden px-4 py-2.5 text-right tabular-nums xl:table-cell">{f.idr(p.stockValue)}</td>
 								<td className="px-4 py-2.5">
-									{p.archivedAt ? <span className="text-xs text-muted-foreground">Archived</span> : <StockBadge qty={p.stock} min={p.minStock} />}
+									{p.archivedAt ? <span className="text-xs text-muted-foreground">{t.stockBadge.archived}</span> : <StockBadge qty={p.stock} min={p.minStock} />}
 								</td>
 							</tr>
 						))}
 					</tbody>
 				</table>
-				{rows.length === 0 && <p className="px-4 py-12 text-center text-sm text-muted-foreground">No products match these filters.</p>}
+				{rows.length === 0 && <p className="px-4 py-12 text-center text-sm text-muted-foreground">{P.empty}</p>}
 			</div>
 			<p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-				{rows.length} of {products.filter((p) => !p.archivedAt).length} products
+				{P.countOf(rows.length, products.filter((p) => !p.archivedAt).length)}
 			</p>
 		</div>
 	);
