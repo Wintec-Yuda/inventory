@@ -72,7 +72,7 @@ export function RoleSwitcher({ current, users }: { current: DemoUser; users: Dem
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onClick={() => start(() => signOut())} className="gap-2.5 text-muted-foreground">
-					<LogOut className="size-4" /> Back to role picker
+					<LogOut className="size-4" /> Sign out to home page
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

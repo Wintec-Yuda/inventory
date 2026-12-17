@@ -22,5 +22,5 @@ export async function signInAs(userId: string, redirectTo = "/dashboard") {
 
 export async function signOut() {
 	(await cookies()).delete(SESSION_COOKIE);
-	redirect("/login");
+	redirect("/#demo");
 }

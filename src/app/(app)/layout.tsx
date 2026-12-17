@@ -4,6 +4,7 @@ import { MobileNav } from "@/components/app/mobile-nav";
 import { NewTransactionMenu } from "@/components/app/new-transaction-menu";
 import { NotificationsBell } from "@/components/app/notifications-bell";
 import { RoleSwitcher } from "@/components/app/role-switcher";
+import { ScrollToTop } from "@/components/app/scroll-to-top";
 import { SidebarNav } from "@/components/app/sidebar-nav";
 import { requireUser } from "@/server/auth";
 import { getShellData } from "@/server/queries/shell";
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
 	return (
 		<div className="min-h-svh bg-muted/30 lg:grid lg:grid-cols-[240px_1fr]">
+			<ScrollToTop />
 			<aside className="sticky top-0 hidden h-svh flex-col border-r bg-background p-4 lg:flex">
 				<Link href="/dashboard" className="mb-8 flex items-center gap-2 px-2 font-semibold">
 					<span className="grid size-8 place-items-center rounded-lg bg-emerald-600 text-white">
