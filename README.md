@@ -71,11 +71,11 @@ npm run typecheck
 
 ## Deploy (Supabase + Vercel)
 
-1. Create a Supabase project (region: Singapore). Copy the **Session pooler** connection string (port 5432). The direct host is IPv6-only and the transaction pooler (6543) hangs on pipelined queries.
+1. Create a Supabase project (region: Singapore). Copy the **Transaction pooler** connection string (port 6543). The direct host is IPv6-only, and the session pooler allows only 15 clients.
 2. Run migrations and the seed against it once:
    ```bash
-   DATABASE_URL="postgres://…:5432/postgres" npx drizzle-kit migrate
-   DATABASE_URL="postgres://…:5432/postgres" npx tsx scripts/seed.ts
+   DATABASE_URL="postgres://…:6543/postgres" npx drizzle-kit migrate
+   DATABASE_URL="postgres://…:6543/postgres" npx tsx scripts/seed.ts
    ```
 3. Import the repo in Vercel and set `DATABASE_URL` and `CRON_SECRET`.
 4. [vercel.json](vercel.json) schedules `GET /api/cron/reset` at 17:00 UTC (00:00 WIB). Vercel sends `Authorization: Bearer $CRON_SECRET`; the route rejects anything else.
