@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, Sparkles } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ArrowUpRight, ClipboardList, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { TransactionStatus, TransactionType } from "@/server/db/schema";
@@ -49,15 +49,28 @@ export function StockBadge({ qty, min }: { qty: number; min: number }) {
 }
 
 /** Marks transactions that Gudangku Copilot created through /api/agent. */
-export function CopilotBadge({ className }: { className?: string }) {
+export function CopilotBadge({ className, href }: { className?: string; href?: string }) {
 	const { t } = useI18n();
-	return (
-		<span
-			title={t.copilot.badgeHint}
-			className={cn("inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-indigo-700 ring-1 ring-indigo-600/15 ring-inset", className)}
-		>
+	const cls = cn(
+		"inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-indigo-700 ring-1 ring-indigo-600/15 ring-inset",
+		href && "transition hover:bg-indigo-100",
+		className,
+	);
+	const body = (
+		<>
 			<Sparkles className="size-3" />
 			{t.copilot.badge}
+			{href && <ArrowUpRight className="size-3 opacity-60" />}
+		</>
+	);
+	// Tables keep the plain badge; the transaction page links it to the conversation in Copilot.
+	return href ? (
+		<a href={href} target="_blank" rel="noreferrer" title={t.copilot.badgeOpen} className={cls}>
+			{body}
+		</a>
+	) : (
+		<span title={t.copilot.badgeHint} className={cls}>
+			{body}
 		</span>
 	);
 }

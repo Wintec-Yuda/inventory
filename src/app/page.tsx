@@ -15,12 +15,18 @@ import {
 	ScrollText,
 	ShieldCheck,
 	Smartphone,
+	Sparkles,
+	Workflow,
+	MessageSquareText,
+	FileCheck2,
+	Check,
 	UserRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { copilotHref } from "@/lib/copilot";
 import { Reveal } from "@/components/landing/reveal";
 import { getI18n } from "@/i18n/server";
 import { signInAs } from "@/server/actions/session";
@@ -54,6 +60,7 @@ const FLOW_STYLE = [
 ];
 const FEATURE_ICONS = [LayoutDashboard, Boxes, ArrowDownToLine, ArrowLeftRight, ClipboardList, Bell, FileSpreadsheet, Smartphone];
 const POINT_ICONS = [ScrollText, Lock, Database, ShieldCheck];
+const COPILOT_ICONS = [MessageSquareText, FileCheck2, Workflow];
 const ROLE_ICONS: Record<Role, typeof UserRound> = { staff: UserRound, manager: ClipboardCheck, admin: ShieldCheck };
 const ORDER: Role[] = ["staff", "manager", "admin"];
 
@@ -74,7 +81,7 @@ IF v_qty < it.quantity THEN
 END IF;`;
 
 export default async function LandingPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-	const [{ next }, current, { t }] = await Promise.all([searchParams, getCurrentUser(), getI18n()]);
+	const [{ next }, current, { t, locale }] = await Promise.all([searchParams, getCurrentUser(), getI18n()]);
 	const L = t.landing;
 	const demoUsers = (await db.select().from(users).orderBy(asc(users.email))).sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
 	const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
@@ -99,6 +106,9 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 						</a>
 						<a href="#engineering" className="hover:text-foreground">
 							{L.nav.engineering}
+						</a>
+						<a href="#copilot" className="inline-flex items-center gap-1 hover:text-foreground">
+							<Sparkles className="size-3.5 text-indigo-600" /> Copilot
 						</a>
 					</nav>
 					<div className="ml-auto flex items-center gap-2">
@@ -331,6 +341,66 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 										{t}
 									</span>
 								))}
+							</div>
+						</Reveal>
+					</div>
+				</section>
+
+				{/* ───── Gudangku Copilot ───── */}
+				<section id="copilot" className="scroll-mt-16 border-b">
+					<div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2">
+						<Reveal>
+							<p className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/15 ring-inset">
+								<Sparkles className="size-3.5" /> {L.copilotKicker}
+							</p>
+							<h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance">{L.copilotTitle}</h2>
+							<p className="mt-3 text-muted-foreground">{L.copilotText}</p>
+							<ul className="mt-8 space-y-5">
+								{L.copilotPoints.map((x, i) => {
+									const Icon = COPILOT_ICONS[i];
+									return (
+										<li key={x.t} className="flex gap-4">
+											<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-700">
+												<Icon className="size-4.5" />
+											</span>
+											<span>
+												<span className="block font-medium">{x.t}</span>
+												<span className="text-sm text-muted-foreground">{x.d}</span>
+											</span>
+										</li>
+									);
+								})}
+							</ul>
+							<div className="mt-8 flex flex-wrap items-center gap-3">
+								<a
+									href={copilotHref("/", { locale })}
+									target="_blank"
+									rel="noreferrer"
+									className="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+								>
+									<Sparkles className="size-4" /> {L.copilotCta} <ArrowRight className="size-4" />
+								</a>
+								<span className="text-xs text-muted-foreground">Next.js · LangGraph · Gemini</span>
+							</div>
+						</Reveal>
+						<Reveal delay={150}>
+							{/* A static preview of a Copilot answer */}
+							<div aria-hidden className="rounded-2xl border bg-muted/40 p-5 shadow-sm">
+								<div className="flex justify-end">
+									<p className="max-w-[85%] rounded-2xl rounded-br-md bg-emerald-600 px-4 py-2.5 text-sm text-white">{L.copilotChatQ}</p>
+								</div>
+								<span className="mt-4 inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs text-muted-foreground">
+									<Check className="size-3 text-emerald-600" /> {L.copilotChatTool} <span className="opacity-60">412ms</span>
+								</span>
+								<p className="mt-2 rounded-2xl rounded-bl-md border bg-background px-4 py-3 text-sm">{L.copilotChatA}</p>
+								<div className="mt-4 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+									{["START", "agent", "tools", "agent", "END"].map((n, i) => (
+										<span key={i} className="flex items-center gap-1.5">
+											{i > 0 && <ArrowRight className="size-3 opacity-50" />}
+											<span className="rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-emerald-800">{n}</span>
+										</span>
+									))}
+								</div>
 							</div>
 						</Reveal>
 					</div>

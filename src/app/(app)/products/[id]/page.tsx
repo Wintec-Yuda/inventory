@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StockBadge, TypeBadge } from "@/components/app/badges";
+import { AskCopilotLink } from "@/components/app/copilot-links";
 import { buttonVariants } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/rules";
@@ -49,6 +50,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 						<span className="font-mono">{p.sku}</span>
 						{p.barcode && <> · {P.barcode} {p.barcode}</>} · {p.category}
 					</p>
+					{!p.archivedAt && <AskCopilotLink role={user.role} q={t.copilot.productPrompt(p.sku, p.name)} label={t.copilot.productCta} className="mt-2" />}
 				</div>
 				{can.manageMasterData(user.role) && (
 					<Link href={`/products/${p.id}/edit`} className={buttonVariants({ variant: "outline", size: "lg" })}>

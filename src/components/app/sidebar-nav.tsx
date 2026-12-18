@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/server/db/schema";
+import { CopilotNavLink } from "./copilot-links";
 import { NAV } from "./nav";
 
 export function SidebarNav({ role, pendingCount, onNavigate }: { role: Role; pendingCount: number; onNavigate?: () => void }) {
@@ -50,6 +51,10 @@ export function SidebarNav({ role, pendingCount, onNavigate }: { role: Role; pen
 					</div>
 				);
 			})}
+			<div>
+				<p className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">AI</p>
+				<CopilotNavLink role={role} onNavigate={onNavigate} />
+			</div>
 		</nav>
 	);
 }

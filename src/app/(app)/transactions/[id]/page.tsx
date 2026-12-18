@@ -6,6 +6,7 @@ import { CopilotBadge, StatusBadge, TypeBadge } from "@/components/app/badges";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { cn } from "@/lib/utils";
+import { copilotHref } from "@/lib/copilot";
 import { requireUser } from "@/server/auth";
 import { getTransaction } from "@/server/queries/inventory";
 import { DecisionPanel } from "./decision-panel";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TransactionPage({ params }: Props) {
 	const [{ id }, user] = await Promise.all([params, requireUser()]);
 	if (!isUuid(id)) notFound();
-	const [t, { t: dict, f }] = await Promise.all([getTransaction(id), getI18n()]);
+	const [t, { t: dict, f, locale }] = await Promise.all([getTransaction(id), getI18n()]);
 	if (!t) notFound();
 	const D = dict.txDetail;
 
@@ -48,7 +49,7 @@ export default async function TransactionPage({ params }: Props) {
 				<h1 className="font-mono text-2xl font-semibold tracking-tight">{t.number}</h1>
 				<TypeBadge type={t.type} />
 				<StatusBadge status={t.status} />
-				{t.createdVia === "copilot" && <CopilotBadge />}
+				{t.createdVia === "copilot" && <CopilotBadge href={copilotHref(`/chat/tx/${t.id}`, { role: user.role, locale })} />}
 			</div>
 
 			<div className="grid gap-4 lg:grid-cols-[1fr_320px]">

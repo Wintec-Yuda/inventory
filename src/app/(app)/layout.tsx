@@ -1,5 +1,6 @@
 import { Boxes } from "lucide-react";
 import Link from "next/link";
+import { CopilotButton } from "@/components/app/copilot-links";
 import { MobileNav } from "@/components/app/mobile-nav";
 import { NewTransactionMenu } from "@/components/app/new-transaction-menu";
 import { NotificationsBell } from "@/components/app/notifications-bell";
@@ -38,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 					<MobileNav role={user.role} pendingCount={shell.pendingCount} />
 					<div className="flex-1" />
 					<LanguageSwitcher className="hidden sm:inline-flex" />
+					<CopilotButton role={user.role} />
 					<NewTransactionMenu />
 					<NotificationsBell items={shell.notifications} unread={shell.unreadCount} />
 					<RoleSwitcher

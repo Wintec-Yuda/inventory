@@ -8,6 +8,7 @@ import { getI18n, pageTitle } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
+import { AskCopilotLink } from "@/components/app/copilot-links";
 import { getDashboard } from "@/server/queries/inventory";
 
 export const generateMetadata = pageTitle((t) => t.nav.dashboard);
@@ -194,6 +195,11 @@ export default async function DashboardPage() {
 								</li>
 							))}
 						</ul>
+					)}
+					{d.lowStock.length > 0 && (
+						<div className="border-t px-4 py-2.5">
+							<AskCopilotLink role={user.role} q={t.copilot.lowStockPrompt} label={t.copilot.lowStockCta} />
+						</div>
 					)}
 				</Panel>
 			</div>
