@@ -36,6 +36,13 @@
       "when": 1797547228794,
       "tag": "0004_pin_search_path",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797559067658,
+      "tag": "0005_created_via",
+      "breakpoints": true
     }
   ]
 }

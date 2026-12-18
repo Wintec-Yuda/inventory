@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { TransactionStatus, TransactionType } from "@/server/db/schema";
@@ -46,4 +46,18 @@ export function StockBadge({ qty, min }: { qty: number; min: number }) {
 	if (qty <= 0) return <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-600/20 ring-inset">{t.stockBadge.out}</span>;
 	if (qty < min) return <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 ring-1 ring-orange-600/20 ring-inset">{t.stockBadge.low}</span>;
 	return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20 ring-inset">{t.stockBadge.ok}</span>;
+}
+
+/** Marks transactions that Gudangku Copilot created through /api/agent. */
+export function CopilotBadge({ className }: { className?: string }) {
+	const { t } = useI18n();
+	return (
+		<span
+			title={t.copilot.badgeHint}
+			className={cn("inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-indigo-700 ring-1 ring-indigo-600/15 ring-inset", className)}
+		>
+			<Sparkles className="size-3" />
+			{t.copilot.badge}
+		</span>
+	);
 }

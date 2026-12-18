@@ -100,6 +100,8 @@ export const transactions = pgTable(
 		approvedBy: uuid("approved_by").references(() => users.id),
 		approvedAt: timestamp("approved_at", { withTimezone: true }),
 		postedAt: timestamp("posted_at", { withTimezone: true }),
+		// Where the request came from: the app itself or Gudangku Copilot (via /api/agent).
+		createdVia: text("created_via", { enum: ["app", "copilot"] }).notNull().default("app"),
 		createdAt: createdAt(),
 	},
 	(t) => [
@@ -109,6 +111,7 @@ export const transactions = pgTable(
 			"transactions_transfer_check",
 			sql`(${t.type} = 'transfer') = (${t.toWarehouseId} is not null) and ${t.toWarehouseId} is distinct from ${t.warehouseId}`,
 		),
+		check("transactions_created_via_check", sql`${t.createdVia} in ('app', 'copilot')`),
 	],
 );
 

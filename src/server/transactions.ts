@@ -102,7 +102,9 @@ export async function createTransaction(
 	actor: Actor,
 	raw: TransactionInput,
 	t: Dictionary = en,
+	opts: { via?: "app" | "copilot" } = {},
 ): Promise<Result<{ id: string; number: string; status: "posted" | "pending" }>> {
+	const via = opts.via ?? "app";
 	const parsed = transactionSchema(t).safeParse(raw);
 	if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? t.errors.invalidInput };
 	const input = parsed.data;
@@ -123,6 +125,7 @@ export async function createTransaction(
 					supplierId: input.type === "in" ? input.supplierId : null,
 					note: input.note || null,
 					createdBy: actor.id,
+					createdVia: via,
 				})
 				.returning({ id: transactions.id, number: transactions.number });
 
@@ -135,7 +138,7 @@ export async function createTransaction(
 					countedQty: input.type === "opname" ? l.countedQty : undefined,
 				})),
 			);
-			await audit(tx, { actorId: actor.id, action: "transaction.created", entity: "transaction", entityId: trx.id, changes: { number: trx.number, type: input.type, lines: input.lines.length, totalQty } });
+			await audit(tx, { actorId: actor.id, action: "transaction.created", entity: "transaction", entityId: trx.id, changes: { number: trx.number, type: input.type, lines: input.lines.length, totalQty, ...(via === "copilot" && { via }) } });
 
 			if (needsApproval) {
 				// Validate stock now as well, so the requester hears about a shortage straight away.

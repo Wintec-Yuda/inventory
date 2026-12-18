@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import type { TransactionRow } from "@/server/queries/inventory";
-import { StatusBadge, TypeBadge } from "./badges";
+import { CopilotBadge, StatusBadge, TypeBadge } from "./badges";
 
 export function TransactionsTable({ rows, compact = false }: { rows: TransactionRow[]; compact?: boolean }) {
 	const { t: dict, f } = useI18n();
@@ -29,13 +29,16 @@ export function TransactionsTable({ rows, compact = false }: { rows: Transaction
 				<tbody>
 					{rows.map((t) => (
 						<tr key={t.id} className="group border-b last:border-0 hover:bg-muted/50">
-							<td className="px-4 py-2.5">
+							<td className="px-4 py-2.5 whitespace-nowrap">
 								<Link href={`/transactions/${t.id}`} className="font-mono text-xs font-medium text-emerald-700 group-hover:underline">
 									{t.number}
 								</Link>
 							</td>
 							<td className="px-4 py-2.5">
-								<TypeBadge type={t.type} />
+								<span className="inline-flex items-center gap-1.5">
+									<TypeBadge type={t.type} />
+									{t.createdVia === "copilot" && <CopilotBadge />}
+								</span>
 							</td>
 							<td className="px-4 py-2.5 whitespace-nowrap">
 								{t.warehouse}

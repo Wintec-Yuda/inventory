@@ -1,0 +1,2 @@
+ALTER TABLE "transactions" ADD COLUMN "created_via" text DEFAULT 'app' NOT NULL;--> statement-breakpoint
+ALTER TABLE "transactions" ADD CONSTRAINT "transactions_created_via_check" CHECK ("transactions"."created_via" in ('app', 'copilot'));

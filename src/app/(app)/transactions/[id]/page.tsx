@@ -2,7 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { StatusBadge, TypeBadge } from "@/components/app/badges";
+import { CopilotBadge, StatusBadge, TypeBadge } from "@/components/app/badges";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/rules";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ export default async function TransactionPage({ params }: Props) {
 				<h1 className="font-mono text-2xl font-semibold tracking-tight">{t.number}</h1>
 				<TypeBadge type={t.type} />
 				<StatusBadge status={t.status} />
+				{t.createdVia === "copilot" && <CopilotBadge />}
 			</div>
 
 			<div className="grid gap-4 lg:grid-cols-[1fr_320px]">

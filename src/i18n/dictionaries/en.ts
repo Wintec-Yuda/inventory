@@ -57,6 +57,7 @@ export const en = {
 	statuses: { draft: "Draft", pending: "Pending approval", posted: "Posted", rejected: "Rejected" } satisfies Record<TransactionStatus, string>,
 	statusFilter: { draft: "Draft", pending: "Pending", posted: "Posted", rejected: "Rejected" } satisfies Record<TransactionStatus, string>,
 	stockBadge: { out: "Out of stock", low: "Low stock", ok: "In stock", archived: "Archived" },
+	copilot: { badge: "via Copilot", badgeHint: "Created by Gudangku Copilot after a user approved it" },
 
 	nav: {
 		dashboard: "Dashboard",

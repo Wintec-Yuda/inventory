@@ -177,3 +177,23 @@ describe("concurrency", () => {
 		expect(await stockOf(productId, SBY)).toBe(1);
 	});
 });
+
+describe("copilot receipts", () => {
+	it("marks transactions created through the agent API and keeps the usual rules", async () => {
+		const res = await createTransaction(
+			staff,
+			{ type: "in", warehouseId: KDR, note: "Copilot · PO-TEST", lines: [{ productId, quantity: 7, unitCost: 1000 }] },
+			undefined,
+			{ via: "copilot" },
+		);
+		if (!res.ok) throw new Error(res.error);
+		expect(res.data.status).toBe("posted");
+		const [row] = await db.select({ via: transactions.createdVia }).from(transactions).where(eq(transactions.id, res.data.id));
+		expect(row.via).toBe("copilot");
+
+		const app = await createTransaction(staff, { type: "in", warehouseId: KDR, lines: [{ productId, quantity: 1, unitCost: 1000 }] });
+		if (!app.ok) throw new Error(app.error);
+		const [appRow] = await db.select({ via: transactions.createdVia }).from(transactions).where(eq(transactions.id, app.data.id));
+		expect(appRow.via).toBe("app");
+	});
+});

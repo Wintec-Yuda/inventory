@@ -44,6 +44,7 @@ export const id: Dictionary = {
 	statuses: { draft: "Draf", pending: "Menunggu approval", posted: "Diposting", rejected: "Ditolak" },
 	statusFilter: { draft: "Draf", pending: "Menunggu", posted: "Diposting", rejected: "Ditolak" },
 	stockBadge: { out: "Stok habis", low: "Stok menipis", ok: "Tersedia", archived: "Diarsipkan" },
+	copilot: { badge: "via Copilot", badgeHint: "Dibuat oleh Gudangku Copilot setelah disetujui pengguna" },
 
 	nav: {
 		dashboard: "Dashboard",
