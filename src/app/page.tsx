@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 const GITHUB = "https://github.com/Wintec-Yuda/inventory";
-const PORTFOLIO = "https://yuda-rais.vercel.app";
+const PORTFOLIO = "https://m-yuda.vercel.app";
 
 function GithubIcon({ className }: { className?: string }) {
 	return (
